@@ -13,7 +13,7 @@ client = genai.Client(api_key=api_key)
 
 def get_resume_path() -> str:
     while True:
-        path = input("Enter resume pdf path").strip().strip('"')
+        path = input("Enter resume pdf path : ").strip().strip('"')
         if path.lower().endswith(".pdf") and os.path.isfile(path):
             return path
         print("wrong path")

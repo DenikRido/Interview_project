@@ -1,8 +1,10 @@
+from dis import Instruction
 import os
 from dotenv import load_dotenv
 from google import genai
 from resume import get_resume_path, extract_text_from_pdf, parse_resume
 import json
+import time
 
 
 load_dotenv()
@@ -32,13 +34,22 @@ system_instruction = ("You are a technical interviewer for a fresher backend dev
 history = []
 
 
-reply = client.models.generate_content(
-    model = Model,
-    contents = (f"{system_instruction}\n\n Start the interview first question.")
-)
+# reply = client.models.generate_content(
+#     model = Model,
+#     contents = (f"{system_instruction}\n\n Start the interview first question.")
+# )
 
-print(f"Interviewer: {reply.text}")
-history.append(f"Interviewer: {reply.text}")
+Instruction_prompt = (f"{system_instruction}\n\n Start the interview first question.")
+
+reply = ""
+for chunk in client.models.generate_content_stream(model=Model, contents=Instruction_prompt):
+    for ch in chunk.text or "":
+        print(ch, end="", flush=True)
+        time.sleep(0.01)
+        reply += chunk.text
+
+# print(f"Interviewer: {reply.text}")
+history.append(f"Interviewer: {reply}")
 
 while True:
     answer = input("\n you type 'quit' to stop: ")
@@ -47,9 +58,17 @@ while True:
 
     history.append(f"Candidate: {answer}")
 
-    reply = client.models.generate_content(
-    model = Model,
-    contents = (f"{system_instruction}\n" + "\n".join(history))
-    )
-    print(f"Interviewer: {reply.text}")
-    history.append(f"Interviewer: {reply.text}")
+    print("Interview:", end = "", flush = True)
+
+    prompt = (f"{system_instruction}\n" + "\n".join(history))
+
+    full_reply = ""
+    for chunk in client.models.generate_content_stream(model=Model, contents=prompt):
+        for ch in chunk.text or "":
+            print(ch, end="", flush=True)
+            time.sleep(0.01)
+            full_reply += chunk.text
+    print()
+
+
+    history.append(f"Interviewer: {full_reply}")
